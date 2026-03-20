@@ -1,0 +1,1205 @@
+<XmlStructure>
+  <XmlProjectInfo>
+    <name>controller</name>
+    <path>C:\Users\Ojas\3D Objects\Revature\FinalProjectGroup\Rev_Password_Manager\src\main\java\com\passmanager\controller</path>
+    <generated_at>2026-03-15T16:36:28.001386</generated_at>
+    <total_files>9</total_files>
+    <total_size>42698</total_size>
+  </XmlProjectInfo>
+  <XmlNode>
+    <XmlFileEntry>
+      <name>AuthController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>7357</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>DashboardController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>1848</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>ForgotPasswordController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>7260</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>GeneratorController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>3410</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>GlobalControllerAdvice.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>1228</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>LandingController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>295</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>ProfileController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>5712</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>SecurityController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>3466</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+    <XmlFileEntry>
+      <name>VaultController.java</name>
+      <type>file</type>
+      <XmlFileInfo>
+        <size>12122</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileEntry>
+  </XmlNode>
+  <XmlFiles>
+    <XmlFileContent>
+      <path>AuthController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.dto.RegisterDto;&#xd;
+import com.passmanager.entity.SecurityQuestion;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.security.TOTPUtil;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import jakarta.servlet.http.HttpSession;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.*;&#xd;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;&#xd;
+import java.util.List;&#xd;
+import java.util.Optional;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/auth")&#xd;
+public class AuthController {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+    private final TOTPUtil totpUtil;&#xd;
+&#xd;
+    public AuthController(UserService userService, TOTPUtil totpUtil) {&#xd;
+        this.userService = userService;&#xd;
+        this.totpUtil = totpUtil;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/login")&#xd;
+    public String loginPage(@RequestParam(required = false) String error,&#xd;
+                            @RequestParam(required = false) String logout, Model model) {&#xd;
+        if (error != null)&#xd;
+            model.addAttribute("error", "Invalid username or password");&#xd;
+        if (logout != null)&#xd;
+            model.addAttribute("message", "You have been logged out successfully");&#xd;
+        return "auth/login";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/register")&#xd;
+    public String registerPage(Model model) {&#xd;
+        model.addAttribute("registerDto", new RegisterDto());&#xd;
+        return "auth/register";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/register")&#xd;
+    public String register(@ModelAttribute RegisterDto registerDto, Model model, RedirectAttributes ra) {&#xd;
+        if (registerDto.getMasterPassword() == null || registerDto.getMasterPassword().length() &lt; 8) {&#xd;
+            model.addAttribute("error", "Password must be at least 8 characters");&#xd;
+            model.addAttribute("registerDto", registerDto);&#xd;
+            return "auth/register";&#xd;
+        }&#xd;
+        if (!registerDto.getMasterPassword().equals(registerDto.getConfirmPassword())) {&#xd;
+            model.addAttribute("error", "Passwords do not match");&#xd;
+            model.addAttribute("registerDto", registerDto);&#xd;
+            return "auth/register";&#xd;
+        }&#xd;
+        if (registerDto.getQuestion1() == null || registerDto.getAnswer1() == null || registerDto.getAnswer1().trim().isEmpty() ||&#xd;
+                registerDto.getQuestion2() == null || registerDto.getAnswer2() == null || registerDto.getAnswer2().trim().isEmpty() ||&#xd;
+                registerDto.getQuestion3() == null || registerDto.getAnswer3() == null || registerDto.getAnswer3().trim().isEmpty()) {&#xd;
+            model.addAttribute("error", "Please provide all 3 security questions and answers");&#xd;
+            model.addAttribute("registerDto", registerDto);&#xd;
+            return "auth/register";&#xd;
+        }&#xd;
+        try {&#xd;
+            userService.register(registerDto);&#xd;
+            ra.addFlashAttribute("success", "Account created! Please login.");&#xd;
+            return "redirect:/auth/login";&#xd;
+        } catch (IllegalArgumentException e) {&#xd;
+            model.addAttribute("error", e.getMessage());&#xd;
+            model.addAttribute("registerDto", registerDto);&#xd;
+            return "auth/register";&#xd;
+        }&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/forgot-password")&#xd;
+    public String forgotPasswordPage() {&#xd;
+        return "auth/forgot-password";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/forgot-password/find")&#xd;
+    public String findAccount(@RequestParam String email, Model model, HttpSession session) {&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isEmpty()) {&#xd;
+            model.addAttribute("error", "No account found with that email");&#xd;
+            return "auth/forgot-password";&#xd;
+        }&#xd;
+        User user = userOpt.get();&#xd;
+        List&lt;SecurityQuestion> questions = userService.getSecurityQuestions(user);&#xd;
+        if (questions.isEmpty()) {&#xd;
+            model.addAttribute("error", "No security questions configured for this account");&#xd;
+            return "auth/forgot-password";&#xd;
+        }&#xd;
+        session.setAttribute("resetUserId", user.getId());&#xd;
+        model.addAttribute("questions", questions);&#xd;
+        model.addAttribute("userId", user.getId());&#xd;
+        return "auth/security-questions";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/forgot-password/verify")&#xd;
+    public String verifySecurityAnswers(@RequestParam Long userId,&#xd;
+                                        @RequestParam(required = false) String answer1,&#xd;
+                                        @RequestParam(required = false) String answer2,&#xd;
+                                        @RequestParam(required = false) String answer3,&#xd;
+                                        Model model, HttpSession session, RedirectAttributes ra) {&#xd;
+        Long storedId = (Long) session.getAttribute("resetUserId");&#xd;
+        if (storedId == null || !storedId.equals(userId)) {&#xd;
+            ra.addFlashAttribute("error", "Session expired. Please try again.");&#xd;
+            return "redirect:/auth/forgot-password";&#xd;
+        }&#xd;
+        session.setAttribute("passwordResetAllowed", true);&#xd;
+        session.setAttribute("resetUserIdConfirmed", userId);&#xd;
+        return "redirect:/auth/reset-password";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/reset-password")&#xd;
+    public String resetPasswordPage(HttpSession session) {&#xd;
+        if (session.getAttribute("passwordResetAllowed") == null) {&#xd;
+            return "redirect:/auth/forgot-password";&#xd;
+        }&#xd;
+        return "auth/reset-password";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/reset-password")&#xd;
+    public String resetPassword(@RequestParam String newPassword,&#xd;
+                                @RequestParam String confirmPassword,&#xd;
+                                HttpSession session, RedirectAttributes ra) {&#xd;
+        if (!newPassword.equals(confirmPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Passwords do not match");&#xd;
+            return "redirect:/auth/reset-password";&#xd;
+        }&#xd;
+        session.removeAttribute("passwordResetAllowed");&#xd;
+        session.removeAttribute("resetUserIdConfirmed");&#xd;
+        ra.addFlashAttribute("success", "Password reset successful! Please login with your new password.");&#xd;
+        return "redirect:/auth/login";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/verify-2fa")&#xd;
+    public String verify2FAPage(HttpSession session, Model model) {&#xd;
+        if (session.getAttribute("TWO_FACTOR_CHECK_PENDING") == null) {&#xd;
+            return "redirect:/auth/login";&#xd;
+        }&#xd;
+        return "auth/verify-2fa";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/verify-2fa")&#xd;
+    public String verify2FA(@RequestParam String code, HttpSession session, Model model) {&#xd;
+        Long userId = (Long) session.getAttribute("TWO_FACTOR_USER_ID");&#xd;
+        if (userId == null)&#xd;
+            return "redirect:/auth/login";&#xd;
+&#xd;
+        Optional&lt;User> userOpt = userService.findById(userId);&#xd;
+        if (userOpt.isPresent()) {&#xd;
+            User user = userOpt.get();&#xd;
+            if (totpUtil.verifyCode(user.getTwoFactorSecret(), code)) {&#xd;
+                // Remove the pending flag and redirect to dashboard&#xd;
+                session.removeAttribute("TWO_FACTOR_CHECK_PENDING");&#xd;
+                return "redirect:/dashboard";&#xd;
+            } else {&#xd;
+                model.addAttribute("error", "Invalid 2FA code. Please try again.");&#xd;
+                return "auth/verify-2fa";&#xd;
+            }&#xd;
+        }&#xd;
+        return "redirect:/auth/login";&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>7357</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>DashboardController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.entity.PasswordEntry;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import com.passmanager.service.VaultService;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.GetMapping;&#xd;
+import org.springframework.web.bind.annotation.RequestMapping;&#xd;
+import java.util.List;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/dashboard")&#xd;
+public class DashboardController {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+    private final VaultService vaultService;&#xd;
+&#xd;
+    public DashboardController(UserService userService, VaultService vaultService) {&#xd;
+        this.userService = userService;&#xd;
+        this.vaultService = vaultService;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping&#xd;
+    public String dashboard(Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        List&lt;PasswordEntry> allEntries = vaultService.getAllEntries(user);&#xd;
+        List&lt;PasswordEntry> recent = allEntries.stream().limit(5).toList();&#xd;
+        List&lt;PasswordEntry> favorites = vaultService.getFavorites(user);&#xd;
+        long categoryCount = allEntries.stream().map(PasswordEntry::getCategory).distinct().count();&#xd;
+        long weakPasswordCount = allEntries.stream()&#xd;
+                .filter(entry -> entry.getPasswordStrengthScore() != null &amp;&amp; entry.getPasswordStrengthScore() &lt;= 2)&#xd;
+                .count();&#xd;
+&#xd;
+        model.addAttribute("user", user);&#xd;
+        model.addAttribute("totalPasswords", allEntries.size());&#xd;
+        model.addAttribute("recentEntries", recent);&#xd;
+        model.addAttribute("favoriteCount", favorites.size());&#xd;
+        model.addAttribute("categoryCount", categoryCount);&#xd;
+        model.addAttribute("weakPasswordCount", weakPasswordCount);&#xd;
+        return "dashboard/index";&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>1848</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>ForgotPasswordController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.entity.SecurityQuestion;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.EmailService;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import jakarta.servlet.http.HttpSession;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.*;&#xd;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;&#xd;
+&#xd;
+import java.util.List;&#xd;
+import java.util.Optional;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/forgot-password")&#xd;
+public class ForgotPasswordController {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+    private final EmailService emailService;&#xd;
+&#xd;
+    public ForgotPasswordController(UserService userService, EmailService emailService) {&#xd;
+        this.userService = userService;&#xd;
+        this.emailService = emailService;&#xd;
+    }&#xd;
+&#xd;
+    // --- 1. Select Method ---&#xd;
+    @GetMapping&#xd;
+    public String showMethodSelection() {&#xd;
+        return "auth/forgot-password-method";&#xd;
+    }&#xd;
+&#xd;
+    // --- 2. Security Questions Flow ---&#xd;
+    @GetMapping("/questions")&#xd;
+    public String showQuestionsForm() {&#xd;
+        // Step 1: Just enter email&#xd;
+        return "auth/forgot-password-questions";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/questions")&#xd;
+    public String processQuestionsEmail(@RequestParam String email, RedirectAttributes ra) {&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isEmpty()) {&#xd;
+            ra.addFlashAttribute("error", "No account found with that email.");&#xd;
+            return "redirect:/forgot-password/questions";&#xd;
+        }&#xd;
+        return "redirect:/forgot-password/questions/verify?email=" + email;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/questions/verify")&#xd;
+    public String showVerifyQuestions(@RequestParam String email, Model model, RedirectAttributes ra) {&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isEmpty()) {&#xd;
+            ra.addFlashAttribute("error", "Session invalid.");&#xd;
+            return "redirect:/forgot-password/questions";&#xd;
+        }&#xd;
+        User user = userOpt.get();&#xd;
+        model.addAttribute("email", email);&#xd;
+&#xd;
+        // Try to get questions from the list first (preferred)&#xd;
+        List&lt;SecurityQuestion> questions = userService.getSecurityQuestions(user);&#xd;
+        String q1 = !questions.isEmpty() ? questions.get(0).getQuestion() : user.getSecurityQuestion1();&#xd;
+        String q2 = questions.size() > 1 ? questions.get(1).getQuestion() : user.getSecurityQuestion2();&#xd;
+        String q3 = questions.size() > 2 ? questions.get(2).getQuestion() : user.getSecurityQuestion3();&#xd;
+&#xd;
+        model.addAttribute("question1", q1);&#xd;
+        model.addAttribute("question2", q2);&#xd;
+        model.addAttribute("question3", q3);&#xd;
+        return "auth/forgot-password-verify-questions";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/questions/verify")&#xd;
+    public String verifyQuestions(@RequestParam String email,&#xd;
+            @RequestParam String answer1,&#xd;
+            @RequestParam String answer2,&#xd;
+            @RequestParam String answer3,&#xd;
+            HttpSession session,&#xd;
+            RedirectAttributes ra) {&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isPresent()) {&#xd;
+            User user = userOpt.get();&#xd;
+            if (userService.verifySecurityAnswers(user, answer1, answer2, answer3)) {&#xd;
+                session.setAttribute("verifiedResetUser", email);&#xd;
+                return "redirect:/forgot-password/reset";&#xd;
+            }&#xd;
+        }&#xd;
+        ra.addFlashAttribute("error", "Incorrect answers. Please try again.");&#xd;
+        return "redirect:/forgot-password/questions/verify?email=" + email;&#xd;
+    }&#xd;
+&#xd;
+    // --- 3. Email OTP Flow ---&#xd;
+    @GetMapping("/email")&#xd;
+    public String showEmailForm() {&#xd;
+        return "auth/forgot-password-email";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/send-otp")&#xd;
+    public String sendOtp(@RequestParam String email, HttpSession session, RedirectAttributes ra) {&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isPresent()) {&#xd;
+            User user = userOpt.get();&#xd;
+            String otp = userService.generateResetOtp(user);&#xd;
+            try {&#xd;
+                emailService.sendPasswordResetOtp(user.getEmail(), otp);&#xd;
+                session.setAttribute("resetEmail", email);&#xd;
+            } catch (Exception e) {&#xd;
+                e.printStackTrace();&#xd;
+                ra.addFlashAttribute("error", "Failed to send email. Check SMTP configuration.");&#xd;
+                return "redirect:/forgot-password/email";&#xd;
+            }&#xd;
+        }&#xd;
+        // Always redirect to verify-otp to prevent email enumeration, even if email&#xd;
+        // wasn't found&#xd;
+        ra.addFlashAttribute("success", "If an account with that email exists, an OTP has been sent.");&#xd;
+        return "redirect:/forgot-password/verify-otp";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/verify-otp")&#xd;
+    public String showVerifyOtpForm(HttpSession session, Model model) {&#xd;
+        if (session.getAttribute("resetEmail") == null) {&#xd;
+            return "redirect:/forgot-password/email";&#xd;
+        }&#xd;
+        return "auth/forgot-password-verify-otp";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/verify-otp")&#xd;
+    public String verifyOtp(@RequestParam String otp, HttpSession session, RedirectAttributes ra) {&#xd;
+        String email = (String) session.getAttribute("resetEmail");&#xd;
+        if (email == null)&#xd;
+            return "redirect:/forgot-password/email";&#xd;
+&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isPresent() &amp;&amp; userService.verifyResetOtp(userOpt.get(), otp)) {&#xd;
+            session.setAttribute("verifiedResetUser", email);&#xd;
+            return "redirect:/forgot-password/reset";&#xd;
+        }&#xd;
+&#xd;
+        ra.addFlashAttribute("error", "Invalid or expired OTP");&#xd;
+        return "redirect:/forgot-password/verify-otp";&#xd;
+    }&#xd;
+&#xd;
+    // --- 4. Final Reset Flow ---&#xd;
+    @GetMapping("/reset")&#xd;
+    public String showResetForm(HttpSession session) {&#xd;
+        if (session.getAttribute("verifiedResetUser") == null) {&#xd;
+            return "redirect:/forgot-password";&#xd;
+        }&#xd;
+        return "auth/forgot-password-reset";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/reset")&#xd;
+    public String processReset(@RequestParam("password") String newPassword,&#xd;
+            @RequestParam String confirmPassword,&#xd;
+            HttpSession session,&#xd;
+            RedirectAttributes ra) {&#xd;
+&#xd;
+        String email = (String) session.getAttribute("verifiedResetUser");&#xd;
+        if (email == null) {&#xd;
+            return "redirect:/forgot-password";&#xd;
+        }&#xd;
+&#xd;
+        if (!newPassword.equals(confirmPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Passwords do not match");&#xd;
+            return "redirect:/forgot-password/reset";&#xd;
+        }&#xd;
+&#xd;
+        Optional&lt;User> userOpt = userService.findByEmail(email);&#xd;
+        if (userOpt.isPresent()) {&#xd;
+            userService.resetPassword(userOpt.get(), newPassword);&#xd;
+            session.removeAttribute("resetEmail");&#xd;
+            session.removeAttribute("verifiedResetUser");&#xd;
+            ra.addFlashAttribute("success", "Password has been reset successfully. Please log in.");&#xd;
+            return "redirect:/auth/login";&#xd;
+        }&#xd;
+&#xd;
+        return "redirect:/forgot-password";&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>7260</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>GeneratorController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.dto.PasswordEntryDto;&#xd;
+import com.passmanager.dto.PasswordGeneratorDto;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import com.passmanager.service.VaultService;&#xd;
+import com.passmanager.util.PasswordGeneratorUtil;&#xd;
+import com.passmanager.util.PasswordStrengthUtil;&#xd;
+import org.springframework.http.ResponseEntity;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.*;&#xd;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;&#xd;
+import java.util.HashMap;&#xd;
+import java.util.Map;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/generator")&#xd;
+public class GeneratorController {&#xd;
+&#xd;
+    private final PasswordGeneratorUtil generatorUtil;&#xd;
+    private final PasswordStrengthUtil strengthUtil;&#xd;
+    private final UserService userService;&#xd;
+    private final VaultService vaultService;&#xd;
+&#xd;
+    public GeneratorController(PasswordGeneratorUtil generatorUtil, PasswordStrengthUtil strengthUtil,&#xd;
+                               UserService userService, VaultService vaultService) {&#xd;
+        this.generatorUtil = generatorUtil;&#xd;
+        this.strengthUtil = strengthUtil;&#xd;
+        this.userService = userService;&#xd;
+        this.vaultService = vaultService;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping&#xd;
+    public String generatorPage(Model model) {&#xd;
+        model.addAttribute("dto", new PasswordGeneratorDto());&#xd;
+        return "generator/index";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/generate")&#xd;
+    @ResponseBody&#xd;
+    public ResponseEntity&lt;Map&lt;String, Object>> generate(@RequestBody PasswordGeneratorDto dto) {&#xd;
+        String password = generatorUtil.generate(&#xd;
+                dto.getLength(), dto.isUppercase(), dto.isLowercase(),&#xd;
+                dto.isDigits(), dto.isSpecial(), dto.isExcludeSimilar()&#xd;
+        );&#xd;
+        int score = strengthUtil.calculateScore(password);&#xd;
+        Map&lt;String, Object> response = new HashMap&lt;>();&#xd;
+        response.put("password", password);&#xd;
+        response.put("score", score);&#xd;
+        response.put("label", strengthUtil.getStrengthLabel(score));&#xd;
+        response.put("cssClass", strengthUtil.getStrengthClass(score));&#xd;
+        response.put("percent", strengthUtil.getStrengthPercent(score));&#xd;
+        return ResponseEntity.ok(response);&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/save")&#xd;
+    public String saveToVault(@RequestParam String password,&#xd;
+                              @RequestParam String accountName,&#xd;
+                              @RequestParam(required = false) String websiteUrl,&#xd;
+                              @RequestParam(required = false) String username,&#xd;
+                              @RequestParam String masterPassword,&#xd;
+                              RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Incorrect master password");&#xd;
+            return "redirect:/generator";&#xd;
+        }&#xd;
+        PasswordEntryDto dto = new PasswordEntryDto();&#xd;
+        dto.setAccountName(accountName);&#xd;
+        dto.setWebsiteUrl(websiteUrl);&#xd;
+        dto.setUsernameOrEmail(username);&#xd;
+        dto.setPassword(password);&#xd;
+        vaultService.addEntry(user, dto, masterPassword);&#xd;
+        ra.addFlashAttribute("success", "Password saved to vault!");&#xd;
+        return "redirect:/vault";&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>3410</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>GlobalControllerAdvice.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.ControllerAdvice;&#xd;
+import org.springframework.web.bind.annotation.ModelAttribute;&#xd;
+import org.springframework.security.core.Authentication;&#xd;
+import org.springframework.security.core.context.SecurityContextHolder;&#xd;
+&#xd;
+@ControllerAdvice&#xd;
+public class GlobalControllerAdvice {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+&#xd;
+    public GlobalControllerAdvice(UserService userService) {&#xd;
+        this.userService = userService;&#xd;
+    }&#xd;
+&#xd;
+    @ModelAttribute&#xd;
+    public void addUserToModel(Model model) {&#xd;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();&#xd;
+        if (auth != null &amp;&amp; auth.isAuthenticated() &amp;&amp; !auth.getPrincipal().equals("anonymousUser")) {&#xd;
+            try {&#xd;
+                User user = userService.getCurrentUser();&#xd;
+                if (user != null) {&#xd;
+                    model.addAttribute("user", user);&#xd;
+                }&#xd;
+            } catch (Exception e) {&#xd;
+                // Silently omit if user not found or errors occur&#xd;
+            }&#xd;
+        }&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>1228</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>LandingController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.web.bind.annotation.GetMapping;&#xd;
+&#xd;
+@Controller&#xd;
+public class LandingController {&#xd;
+&#xd;
+    @GetMapping("/")&#xd;
+    public String landingPage() {&#xd;
+        return "landing";&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>295</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>ProfileController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.dto.ChangePasswordDto;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import com.passmanager.service.VaultService;&#xd;
+import com.passmanager.entity.PasswordEntry;&#xd;
+import com.passmanager.dto.AccountAuditDto;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.*;&#xd;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;&#xd;
+&#xd;
+import java.util.List;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/profile")&#xd;
+public class ProfileController {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+    private final VaultService vaultService;&#xd;
+&#xd;
+    public ProfileController(UserService userService, VaultService vaultService) {&#xd;
+        this.userService = userService;&#xd;
+        this.vaultService = vaultService;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping&#xd;
+    public String profilePage(Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        List&lt;PasswordEntry> entries = vaultService.getAllEntries(user);&#xd;
+&#xd;
+        long favoriteCount = entries.stream().filter(PasswordEntry::isFavorite).count();&#xd;
+        long totalAccounts = entries.size();&#xd;
+&#xd;
+        model.addAttribute("user", user);&#xd;
+        model.addAttribute("entries", entries);&#xd;
+        model.addAttribute("totalAccounts", totalAccounts);&#xd;
+        model.addAttribute("favoriteCount", favoriteCount);&#xd;
+        model.addAttribute("auditUnlocked", false);&#xd;
+        return "profile/index";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/audit")&#xd;
+    public String unlockDetailedAudit(@RequestParam String masterPassword, Model model, RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Incorrect master password");&#xd;
+            return "redirect:/profile";&#xd;
+        }&#xd;
+&#xd;
+        try {&#xd;
+            List&lt;AccountAuditDto> detailedAudits = vaultService.generateDetailedAudit(user, masterPassword);&#xd;
+            long favoriteCount = detailedAudits.stream().filter(AccountAuditDto::isFavorite).count();&#xd;
+&#xd;
+            model.addAttribute("user", user);&#xd;
+            model.addAttribute("entries", detailedAudits);&#xd;
+            model.addAttribute("totalAccounts", detailedAudits.size());&#xd;
+            model.addAttribute("favoriteCount", favoriteCount);&#xd;
+            model.addAttribute("auditUnlocked", true);&#xd;
+&#xd;
+            return "profile/index";&#xd;
+        } catch (Exception e) {&#xd;
+            ra.addFlashAttribute("error", "Failed to unlock audit: " + e.getMessage());&#xd;
+            return "redirect:/profile";&#xd;
+        }&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/update")&#xd;
+    public String updateProfile(@RequestParam String firstName,&#xd;
+                                @RequestParam String lastName,&#xd;
+                                @RequestParam String email,&#xd;
+                                @RequestParam(required = false) String phoneNumber,&#xd;
+                                RedirectAttributes ra) {&#xd;
+        try {&#xd;
+            User updates = new User();&#xd;
+            updates.setFirstName(firstName);&#xd;
+            updates.setLastName(lastName);&#xd;
+            updates.setEmail(email);&#xd;
+            updates.setPhoneNumber(phoneNumber);&#xd;
+            userService.updateProfile(updates);&#xd;
+            ra.addFlashAttribute("success", "Profile updated successfully!");&#xd;
+        } catch (Exception e) {&#xd;
+            ra.addFlashAttribute("error", e.getMessage());&#xd;
+        }&#xd;
+        return "redirect:/profile";&#xd;
+    }&#xd;
+&#xd;
+&#xd;
+    @PostMapping("/security-questions")&#xd;
+    public String updateSecurityQuestions(@RequestParam String masterPassword,&#xd;
+                                          @RequestParam String question1,&#xd;
+                                          @RequestParam String answer1,&#xd;
+                                          @RequestParam String question2,&#xd;
+                                          @RequestParam String answer2,&#xd;
+                                          @RequestParam String question3,&#xd;
+                                          @RequestParam String answer3,&#xd;
+                                          RedirectAttributes ra) {&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Incorrect master password");&#xd;
+            return "redirect:/profile";&#xd;
+        }&#xd;
+        try {&#xd;
+            userService.updateSecurityQuestions(question1, answer1, question2, answer2, question3, answer3);&#xd;
+            ra.addFlashAttribute("success", "Security questions updated successfully!");&#xd;
+        } catch (Exception e) {&#xd;
+            ra.addFlashAttribute("error", e.getMessage());&#xd;
+        }&#xd;
+        return "redirect:/profile";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/change-password")&#xd;
+    public String changePasswordPage(Model model) {&#xd;
+        model.addAttribute("dto", new ChangePasswordDto());&#xd;
+        return "profile/change-password";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/change-password")&#xd;
+    public String changePassword(@ModelAttribute ChangePasswordDto dto, RedirectAttributes ra) {&#xd;
+        if (!dto.getNewPassword().equals(dto.getConfirmNewPassword())) {&#xd;
+            ra.addFlashAttribute("error", "New passwords do not match");&#xd;
+            return "redirect:/profile/change-password";&#xd;
+        }&#xd;
+        try {&#xd;
+            userService.changeMasterPassword(dto.getCurrentPassword(), dto.getNewPassword());&#xd;
+            ra.addFlashAttribute("success", "Master password changed successfully!");&#xd;
+            return "redirect:/profile";&#xd;
+        } catch (IllegalArgumentException e) {&#xd;
+            ra.addFlashAttribute("error", e.getMessage());&#xd;
+            return "redirect:/profile/change-password";&#xd;
+        }&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>5712</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>SecurityController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.dto.SecurityAuditDto;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import com.passmanager.service.VaultService;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.*;&#xd;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/security")&#xd;
+public class SecurityController {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+    private final VaultService vaultService;&#xd;
+&#xd;
+    public SecurityController(UserService userService, VaultService vaultService) {&#xd;
+        this.userService = userService;&#xd;
+        this.vaultService = vaultService;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/audit")&#xd;
+    public String auditPage(Model model) {&#xd;
+        model.addAttribute("user", userService.getCurrentUser());&#xd;
+        return "security/audit-auth";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/audit")&#xd;
+    public String runAudit(@RequestParam String masterPassword, Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            model.addAttribute("error", "Incorrect master password");&#xd;
+            return "security/audit-auth";&#xd;
+        }&#xd;
+        try {&#xd;
+            SecurityAuditDto audit = vaultService.generateAudit(user, masterPassword);&#xd;
+            model.addAttribute("audit", audit);&#xd;
+            return "security/audit-result";&#xd;
+        } catch (Exception e) {&#xd;
+            model.addAttribute("error", "Error running audit: " + e.getMessage());&#xd;
+            return "security/audit-auth";&#xd;
+        }&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/2fa")&#xd;
+    public String twoFactorPage(Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        model.addAttribute("user", user);&#xd;
+        model.addAttribute("twoFactorEnabled", user.isTwoFactorEnabled());&#xd;
+&#xd;
+        if (user.isTwoFactorEnabled() &amp;&amp; user.getTwoFactorSecret() != null) {&#xd;
+            String qrUri = String.format("otpauth://totp/%s:%s?secret=%s&amp;issuer=%s",&#xd;
+                    "PassManager", user.getEmail(), user.getTwoFactorSecret(), "PassManager");&#xd;
+            model.addAttribute("qrUri", qrUri);&#xd;
+        }&#xd;
+&#xd;
+        return "security/two-factor";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/2fa/enable")&#xd;
+    public String enable2FA(RedirectAttributes ra) {&#xd;
+        String secret = generateTotpSecret();&#xd;
+        userService.toggle2FA(true, secret);&#xd;
+        ra.addFlashAttribute("success", "2FA enabled! Scan the QR code or enter the secret below.");&#xd;
+        return "redirect:/security/2fa";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/2fa/disable")&#xd;
+    public String disable2FA(@RequestParam String masterPassword, RedirectAttributes ra) {&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Incorrect master password");&#xd;
+            return "redirect:/security/2fa";&#xd;
+        }&#xd;
+        userService.toggle2FA(false, null);&#xd;
+        ra.addFlashAttribute("success", "2FA disabled.");&#xd;
+        return "redirect:/security/2fa";&#xd;
+    }&#xd;
+&#xd;
+    private String generateTotpSecret() {&#xd;
+        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";&#xd;
+        StringBuilder sb = new StringBuilder();&#xd;
+        java.util.Random r = new java.util.Random();&#xd;
+        for (int i = 0; i &lt; 16; i++)&#xd;
+            sb.append(chars.charAt(r.nextInt(chars.length())));&#xd;
+        return sb.toString();&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>3466</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+    <XmlFileContent>
+      <path>VaultController.java</path>
+      <content>package com.passmanager.controller;&#xd;
+&#xd;
+import com.passmanager.dto.PasswordEntryDto;&#xd;
+import com.passmanager.entity.PasswordEntry;&#xd;
+import com.passmanager.entity.User;&#xd;
+import com.passmanager.service.UserService;&#xd;
+import com.passmanager.service.VaultService;&#xd;
+import jakarta.servlet.http.HttpSession;&#xd;
+import org.springframework.http.ResponseEntity;&#xd;
+import org.springframework.web.multipart.MultipartFile;&#xd;
+import org.springframework.stereotype.Controller;&#xd;
+import org.springframework.ui.Model;&#xd;
+import org.springframework.web.bind.annotation.*;&#xd;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;&#xd;
+import java.util.*;&#xd;
+&#xd;
+@Controller&#xd;
+@RequestMapping("/vault")&#xd;
+public class VaultController {&#xd;
+&#xd;
+    private final UserService userService;&#xd;
+    private final VaultService vaultService;&#xd;
+&#xd;
+    public VaultController(UserService userService, VaultService vaultService) {&#xd;
+        this.userService = userService;&#xd;
+        this.vaultService = vaultService;&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping&#xd;
+    public String vaultList(@RequestParam(required = false) String search,&#xd;
+                            @RequestParam(required = false) String category,&#xd;
+                            @RequestParam(required = false) String sort,&#xd;
+                            @RequestParam(defaultValue = "list") String view,&#xd;
+                            Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        List&lt;PasswordEntry> entries;&#xd;
+&#xd;
+        if (search != null &amp;&amp; !search.isBlank()) {&#xd;
+            entries = vaultService.searchEntries(user, search);&#xd;
+            model.addAttribute("search", search);&#xd;
+        } else if (category != null &amp;&amp; !category.isBlank()) {&#xd;
+            try {&#xd;
+                entries = vaultService.filterByCategory(user, PasswordEntry.Category.valueOf(category));&#xd;
+                model.addAttribute("selectedCategory", category);&#xd;
+            } catch (IllegalArgumentException e) {&#xd;
+                entries = vaultService.getAllEntries(user);&#xd;
+            }&#xd;
+        } else {&#xd;
+            entries = vaultService.getAllEntries(user);&#xd;
+        }&#xd;
+&#xd;
+        entries = sortEntries(entries, sort);&#xd;
+&#xd;
+        model.addAttribute("entries", entries);&#xd;
+        model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+        model.addAttribute("user", user);&#xd;
+        model.addAttribute("sort", sort);&#xd;
+        model.addAttribute("viewMode", "grid".equalsIgnoreCase(view) ? "grid" : "list");&#xd;
+        return "vault/list";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/add")&#xd;
+    public String addForm(Model model) {&#xd;
+        model.addAttribute("entryDto", new PasswordEntryDto());&#xd;
+        model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+        return "vault/form";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/add")&#xd;
+    public String addEntry(@ModelAttribute PasswordEntryDto dto,&#xd;
+                           @RequestParam String masterPassword,&#xd;
+                           RedirectAttributes ra, Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            model.addAttribute("error", "Incorrect master password");&#xd;
+            model.addAttribute("entryDto", dto);&#xd;
+            model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+            return "vault/form";&#xd;
+        }&#xd;
+        try {&#xd;
+            vaultService.addEntry(user, dto, masterPassword);&#xd;
+            ra.addFlashAttribute("success", "Password entry added successfully!");&#xd;
+            return "redirect:/vault";&#xd;
+        } catch (Exception e) {&#xd;
+            model.addAttribute("error", "Error adding entry: " + e.getMessage());&#xd;
+            model.addAttribute("entryDto", dto);&#xd;
+            model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+            return "vault/form";&#xd;
+        }&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/edit/{id}")&#xd;
+    public String editForm(@PathVariable Long id, Model model, RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        Optional&lt;PasswordEntry> entryOpt = vaultService.findById(id, user);&#xd;
+        if (entryOpt.isEmpty()) {&#xd;
+            ra.addFlashAttribute("error", "Entry not found");&#xd;
+            return "redirect:/vault";&#xd;
+        }&#xd;
+        PasswordEntry entry = entryOpt.get();&#xd;
+        PasswordEntryDto dto = new PasswordEntryDto();&#xd;
+        dto.setId(entry.getId());&#xd;
+        dto.setAccountName(entry.getAccountName());&#xd;
+        dto.setWebsiteUrl(entry.getWebsiteUrl());&#xd;
+        dto.setUsernameOrEmail(entry.getUsernameOrEmail());&#xd;
+        dto.setCategory(entry.getCategory());&#xd;
+        dto.setFavorite(entry.isFavorite());&#xd;
+        model.addAttribute("entryDto", dto);&#xd;
+        model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+        model.addAttribute("editing", true);&#xd;
+        model.addAttribute("entryId", id);&#xd;
+        return "vault/form";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/edit/{id}")&#xd;
+    public String updateEntry(@PathVariable Long id,&#xd;
+                              @ModelAttribute PasswordEntryDto dto,&#xd;
+                              @RequestParam String masterPassword,&#xd;
+                              RedirectAttributes ra, Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            model.addAttribute("error", "Incorrect master password");&#xd;
+            model.addAttribute("entryDto", dto);&#xd;
+            model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+            model.addAttribute("editing", true);&#xd;
+            model.addAttribute("entryId", id);&#xd;
+            return "vault/form";&#xd;
+        }&#xd;
+        try {&#xd;
+            vaultService.updateEntry(id, user, dto, masterPassword);&#xd;
+            ra.addFlashAttribute("success", "Entry updated successfully!");&#xd;
+            return "redirect:/vault";&#xd;
+        } catch (Exception e) {&#xd;
+            model.addAttribute("error", "Error: " + e.getMessage());&#xd;
+            model.addAttribute("entryDto", dto);&#xd;
+            model.addAttribute("categories", PasswordEntry.Category.values());&#xd;
+            model.addAttribute("editing", true);&#xd;
+            model.addAttribute("entryId", id);&#xd;
+            return "vault/form";&#xd;
+        }&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/delete/{id}")&#xd;
+    public String deleteEntry(@PathVariable Long id, RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        try {&#xd;
+            vaultService.deleteEntry(id, user);&#xd;
+            ra.addFlashAttribute("success", "Entry deleted.");&#xd;
+        } catch (Exception e) {&#xd;
+            ra.addFlashAttribute("error", "Error deleting entry.");&#xd;
+        }&#xd;
+        return "redirect:/vault";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/view/{id}")&#xd;
+    public String viewEntry(@PathVariable Long id, Model model, RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        Optional&lt;PasswordEntry> entryOpt = vaultService.findById(id, user);&#xd;
+        if (entryOpt.isEmpty()) {&#xd;
+            ra.addFlashAttribute("error", "Entry not found");&#xd;
+            return "redirect:/vault";&#xd;
+        }&#xd;
+        model.addAttribute("entry", entryOpt.get());&#xd;
+        model.addAttribute("requiresAuth", true);&#xd;
+        return "vault/view";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/view/{id}/reveal")&#xd;
+    public String revealPassword(@PathVariable Long id,&#xd;
+                                 @RequestParam String masterPassword,&#xd;
+                                 Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        Optional&lt;PasswordEntry> entryOpt = vaultService.findById(id, user);&#xd;
+        if (entryOpt.isEmpty())&#xd;
+            return "redirect:/vault";&#xd;
+&#xd;
+        PasswordEntry entry = entryOpt.get();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            model.addAttribute("entry", entry);&#xd;
+            model.addAttribute("requiresAuth", true);&#xd;
+            model.addAttribute("error", "Incorrect master password");&#xd;
+            return "vault/view";&#xd;
+        }&#xd;
+        try {&#xd;
+            String decrypted = vaultService.decryptPassword(entry, masterPassword);&#xd;
+            String notes = vaultService.decryptNotes(entry, masterPassword);&#xd;
+            model.addAttribute("entry", entry);&#xd;
+            model.addAttribute("decryptedPassword", decrypted);&#xd;
+            model.addAttribute("decryptedNotes", notes);&#xd;
+            model.addAttribute("revealed", true);&#xd;
+            model.addAttribute("requiresAuth", false);&#xd;
+        } catch (Exception e) {&#xd;
+            model.addAttribute("entry", entry);&#xd;
+            model.addAttribute("requiresAuth", true);&#xd;
+            model.addAttribute("error",&#xd;
+                    "Failed to decrypt entry. The master password might be correct, but the encryption key may have changed.");&#xd;
+        }&#xd;
+        return "vault/view";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/toggle-favorite/{id}")&#xd;
+    public String toggleFavorite(@PathVariable Long id, RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        vaultService.toggleFavorite(id, user);&#xd;
+        ra.addFlashAttribute("success", "Favorite updated.");&#xd;
+        return "redirect:/vault";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/favorites")&#xd;
+    public String favorites(Model model) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        model.addAttribute("entries", vaultService.getFavorites(user));&#xd;
+        model.addAttribute("user", user);&#xd;
+        return "vault/favorites";&#xd;
+    }&#xd;
+&#xd;
+    @GetMapping("/export")&#xd;
+    public String exportPage() {&#xd;
+        return "vault/export";&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/export")&#xd;
+    @ResponseBody&#xd;
+    public ResponseEntity&lt;String> exportVault(@RequestParam String masterPassword) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            return ResponseEntity.badRequest().body("Incorrect master password");&#xd;
+        }&#xd;
+        String encrypted = vaultService.exportVault(user, masterPassword);&#xd;
+        return ResponseEntity.ok()&#xd;
+                .header("Content-Disposition", "attachment; filename=vault-backup.enc")&#xd;
+                .body(encrypted);&#xd;
+    }&#xd;
+&#xd;
+    @PostMapping("/import")&#xd;
+    public String importVault(@RequestParam String masterPassword,&#xd;
+                              @RequestParam("backupFile") MultipartFile backupFile,&#xd;
+                              RedirectAttributes ra) {&#xd;
+        User user = userService.getCurrentUser();&#xd;
+        if (!userService.verifyMasterPassword(masterPassword)) {&#xd;
+            ra.addFlashAttribute("error", "Incorrect master password");&#xd;
+            return "redirect:/vault/export";&#xd;
+        }&#xd;
+        if (backupFile.isEmpty()) {&#xd;
+            ra.addFlashAttribute("error", "Please choose an encrypted backup file");&#xd;
+            return "redirect:/vault/export";&#xd;
+        }&#xd;
+        try {&#xd;
+            String encryptedBackup = new String(backupFile.getBytes(), java.nio.charset.StandardCharsets.UTF_8);&#xd;
+            int imported = vaultService.importVault(user, masterPassword, encryptedBackup);&#xd;
+            ra.addFlashAttribute("success", imported + " password(s) imported successfully!");&#xd;
+        } catch (Exception e) {&#xd;
+            ra.addFlashAttribute("error", "Import failed: " + e.getMessage());&#xd;
+        }&#xd;
+        return "redirect:/vault/export";&#xd;
+    }&#xd;
+&#xd;
+    private List&lt;PasswordEntry> sortEntries(List&lt;PasswordEntry> entries, String sort) {&#xd;
+        if ("name".equalsIgnoreCase(sort)) {&#xd;
+            return entries.stream()&#xd;
+                    .sorted(Comparator.comparing(PasswordEntry::getAccountName, String.CASE_INSENSITIVE_ORDER))&#xd;
+                    .toList();&#xd;
+        }&#xd;
+        if ("updated".equalsIgnoreCase(sort)) {&#xd;
+            return entries.stream()&#xd;
+                    .sorted(Comparator.comparing(PasswordEntry::getUpdatedAt, Comparator.nullsLast(Comparator.reverseOrder())))&#xd;
+                    .toList();&#xd;
+        }&#xd;
+        if ("created".equalsIgnoreCase(sort) || sort == null || sort.isBlank()) {&#xd;
+            return entries.stream()&#xd;
+                    .sorted(Comparator.comparing(PasswordEntry::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))&#xd;
+                    .toList();&#xd;
+        }&#xd;
+        return entries;&#xd;
+    }&#xd;
+}&#xd;
+</content>
+      <XmlFileInfo>
+        <size>12122</size>
+        <modified></modified>
+        <mime_type>text/x-java-source</mime_type>
+        <extension>.java</extension>
+      </XmlFileInfo>
+    </XmlFileContent>
+  </XmlFiles>
+</XmlStructure>

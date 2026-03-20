@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="ExportHistory">
+    <option name="exports">
+      <list>
+        <ExportEntry>
+          <option name="fileCount" value="6" />
+          <option name="filePaths">
+            <list>
+              <option value="src/test/java/com/passmanager/PasswordManagerApplicationTests.java" />
+              <option value="src/test/java/com/passmanager/service/VaultServiceTest.java" />
+              <option value="src/test/java/com/passmanager/util/EncryptionTest.java" />
+              <option value="src/test/java/com/passmanager/util/PasswordGeneratorTest.java" />
+              <option value="src/test/java/com/passmanager/util/PasswordStrengthTest.java" />
+              <option value="src/test/resources/application-test.properties" />
+            </list>
+          </option>
+          <option name="sizeBytes" value="8693" />
+          <option name="summary" value="6 files, 8.5 KB, ~2,191 tokens" />
+          <option name="timestamp" value="1773587252001" />
+          <option name="tokens" value="2191" />
+        </ExportEntry>
+        <ExportEntry>
+          <option name="fileCount" value="10" />
+          <option name="filePaths">
+            <list>
+              <option value="src/main/java/com/passmanager/PasswordManagerApplication.java" />
+              <option value="src/main/java/com/passmanager/controller/AuthController.java" />
+              <option value="src/main/java/com/passmanager/controller/DashboardController.java" />
+              <option value="src/main/java/com/passmanager/controller/ForgotPasswordController.java" />
+              <option value="src/main/java/com/passmanager/controller/GeneratorController.java" />
+              <option value="src/main/java/com/passmanager/controller/GlobalControllerAdvice.java" />
+              <option value="src/main/java/com/passmanager/controller/LandingController.java" />
+              <option value="src/main/java/com/passmanager/controller/ProfileController.java" />
+              <option value="src/main/java/com/passmanager/controller/SecurityController.java" />
+              <option value="src/main/java/com/passmanager/controller/VaultController.java" />
+            </list>
+          </option>
+          <option name="sizeBytes" value="47720" />
+          <option name="summary" value="10 files, 46.6 KB, ~10,442 tokens" />
+          <option name="timestamp" value="1773573320041" />
+          <option name="tokens" value="10442" />
+        </ExportEntry>
+      </list>
+    </option>
+  </component>
+</project>
